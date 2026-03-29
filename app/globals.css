@@ -1,0 +1,187 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #141414;
+  --paper: #ffffff;
+  --muted: rgba(20, 20, 20, 0.5);
+  --line: #141414;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  letter-spacing: 0.04em;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+/* subtle grid — reference: clean white, faint structure */
+.hud-grid {
+  background-color: var(--paper);
+  background-image: none;
+}
+
+/* bottom-corner HUD ticks (reference: thin line + dot streams) */
+.hud-bottom-ticks {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hud-bottom-ticks__line {
+  height: 1px;
+  background: var(--ink);
+  opacity: 0.35;
+}
+
+.hud-bottom-ticks__dots {
+  display: flex;
+  gap: 4px;
+}
+
+.hud-bottom-ticks__dots span {
+  width: 2px;
+  height: 2px;
+  background: var(--ink);
+  opacity: 0.4;
+}
+
+.scan-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    transparent 48%,
+    rgba(20, 20, 20, 0.12) 49.5%,
+    rgba(20, 20, 20, 0.12) 50.5%,
+    transparent 52%,
+    transparent 100%
+  );
+  animation: sweep-y 1.8s steps(24, end) infinite;
+}
+
+@keyframes sweep-y {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+/* ── Scanning phase: horizontal sweep line ── */
+@keyframes scan-line-anim {
+  0%   { top: 0%; }
+  100% { top: 100%; }
+}
+
+.scan-line-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(20, 20, 20, 0.65);
+  box-shadow: 0 0 6px rgba(20, 20, 20, 0.25), 0 3px 10px rgba(20, 20, 20, 0.1);
+  animation: scan-line-anim 2.4s linear infinite;
+  pointer-events: none;
+}
+
+/* ── Scanning phase: "SCANNING..." animated dots ── */
+@keyframes scanning-dots {
+  0%,  24% { content: '.';   }
+  25%, 49% { content: '..';  }
+  50%, 74% { content: '...'; }
+  75%, 99% { content: '';    }
+}
+
+.scanning-dots::after {
+  content: '';
+  animation: scanning-dots 1.6s steps(1, end) infinite;
+}
+
+/* ── Scanning phase: cycling text fade-in ── */
+@keyframes text-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+
+.scan-text-fade {
+  animation: text-fade-in 0.35s ease-out forwards;
+}
+
+.anchor-flicker {
+  animation: flicker 0.4s steps(2, start) 2;
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.callout-reveal {
+  opacity: 0;
+  animation: reveal 0.2s linear forwards;
+}
+
+@keyframes reveal {
+  to {
+    opacity: 1;
+  }
+}
+
+
+.hud-title {
+  letter-spacing: 0.06em;
+}
+
+.hud-subtext {
+  color: var(--muted);
+  letter-spacing: 0.05em;
+}
+
+.hud-callout {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+}
+
+
+.hud-hover-micro {
+  animation: hud-hover-micro 220ms linear 1;
+}
+
+.hud-hover-stroke {
+  animation: hud-hover-stroke 220ms linear 1;
+}
+
+@keyframes hud-hover-micro {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes hud-hover-stroke {
+  0%,
+  100% {
+    stroke-opacity: 1;
+  }
+  50% {
+    stroke-opacity: 0.25;
+  }
+}

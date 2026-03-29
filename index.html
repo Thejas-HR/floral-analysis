@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Floral Analysis Interface Scan</title>
+  <style>
+    :root {
+      --ink: #141414;
+      --paper: #ffffff;
+      --muted: #9a9a9a;
+      --line: #141414;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      color: var(--ink);
+      background: var(--paper);
+      letter-spacing: 0.03em;
+    }
+
+    .app {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding-bottom: 64px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 12px 18px;
+      font-size: 10px;
+    }
+    .sys-title, .session { color: var(--muted); }
+    .sys-title { text-transform: uppercase; letter-spacing: 0.08em; }
+    .session { margin-top: 6px; letter-spacing: 0.04em; }
+    .status {
+      text-align: right;
+      line-height: 1.35;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .settings-btn {
+      border: 1px solid var(--ink);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 6px 9px;
+      cursor: pointer;
+      margin-left: 10px;
+    }
+
+    .main {
+      flex: 1;
+      padding: 0 16px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-top: 8px;
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(24px, 4vw, 44px);
+      font-weight: 500;
+      letter-spacing: 0.06em;
+    }
+    .hero p {
+      margin: 8px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    .idle-zone {
+      max-width: 740px;
+      min-height: min(56vh, 440px);
+      margin: 0 auto;
+      border: 1px dashed var(--ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: opacity .14s linear;
+      text-align: center;
+      padding: 24px;
+    }
+    .idle-zone:hover { opacity: .85; }
+    .cta-strong {
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 12px 18px;
+    }
+    .idle-sub {
+      margin-top: 12px;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+    }
+
+    .stage {
+      max-width: 1200px;
+      margin: 0 auto;
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr minmax(260px, 500px) 1fr;
+      gap: 18px;
+      align-items: center;
+      min-height: min(62vh, 640px);
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 10;
+    }
+
+    .specimen-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 10;
+    }
+    .top-upload {
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .top-upload button {
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 9px 14px;
+      cursor: pointer;
+    }
+    .top-upload svg { opacity: .68; }
+
+    .specimen-box {
+      position: relative;
+      max-width: 100%;
+      display: inline-block;
+    }
+    .corner {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: var(--ink);
+      border-style: solid;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .corner.tl { top: -2px; left: -2px; border-width: 1px 0 0 1px; }
+    .corner.tr { top: -2px; right: -2px; border-width: 1px 1px 0 0; }
+    .corner.bl { bottom: -2px; left: -2px; border-width: 0 0 1px 1px; }
+    .corner.br { bottom: -2px; right: -2px; border-width: 0 1px 1px 0; }
+
+    .specimen-img {
+      display: block;
+      max-height: min(56vh, 560px);
+      max-width: 100%;
+      object-fit: contain;
+      position: relative;
+      z-index: 8;
+    }
+
+    .callout {
+      border: 1px solid var(--ink);
+      background: var(--paper);
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+    }
+    .callout:hover {
+      box-shadow: inset 0 0 0 1px var(--ink);
+    }
+    .callout-tag {
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      font-weight: 700;
+      padding: 6px 8px;
+    }
+    .callout-body {
+      font-size: 10px;
+      line-height: 1.45;
+      letter-spacing: 0.02em;
+      padding: 9px 10px 11px;
+    }
+
+    .overlay-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 25;
+      overflow: visible;
+    }
+
+    .scan-bottom {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      min-height: 24px;
+    }
+
+    .footer-actions {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      gap: 22px;
+      padding: 12px 16px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--paper);
+      z-index: 50;
+    }
+    .footer-actions button {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .footer-actions button:hover {
+      border-color: var(--ink);
+    }
+
+    .hover-detail {
+      position: fixed;
+      left: 14px;
+      bottom: 80px;
+      max-width: 340px;
+      border: 1px solid var(--ink);
+      background: var(--paper);
+      font-size: 10px;
+      line-height: 1.5;
+      letter-spacing: 0.03em;
+      padding: 10px 11px;
+      z-index: 70;
+    }
+
+    .story-shell {
+      position: fixed;
+      right: 14px;
+      top: 120px;
+      z-index: 60;
+    }
+    .story-tab {
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 8px 12px;
+      font-size: 10px;
+      cursor: default;
+    }
+    .story-panel {
+      margin-top: 10px;
+      width: min(420px, calc(100vw - 36px));
+      border: 1px solid var(--ink);
+      background: var(--paper);
+      padding: 20px 22px;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 24px) 100%, 0 100%);
+      opacity: 0;
+      transform: translateX(10px);
+      pointer-events: none;
+      transition: opacity 120ms linear, transform 120ms linear;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .story-shell:hover .story-panel,
+    .story-shell:focus-within .story-panel {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+
+    .settings-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .settings-card {
+      width: min(520px, calc(100vw - 30px));
+      border: 1px solid var(--ink);
+      background: var(--paper);
+      padding: 14px;
+      font-size: 11px;
+    }
+    .settings-card h3 {
+      margin: 0 0 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      font-size: 12px;
+    }
+    .settings-card label {
+      display: block;
+      margin-top: 10px;
+      margin-bottom: 5px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .settings-card input {
+      width: 100%;
+      border: 1px solid var(--ink);
+      background: var(--paper);
+      font: inherit;
+      padding: 8px 9px;
+    }
+    .settings-actions {
+      margin-top: 12px;
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+    .settings-actions button {
+      border: 1px solid var(--ink);
+      background: var(--paper);
+      font: inherit;
+      padding: 6px 9px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 10px;
+    }
+    .settings-actions .save {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 980px) {
+      .stage {
+        grid-template-columns: 1fr;
+      }
+      .col { display: none; }
+      .story-shell {
+        position: static;
+        margin: 10px 16px 0 auto;
+      }
+      .story-tab { cursor: pointer; }
+      .story-panel { width: min(520px, calc(100vw - 32px)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <div class="sys-title">Floral Recognition Interface</div>
+        <div class="session" id="sessionLine"></div>
+      </div>
+      <div style="display:flex; align-items:flex-start;">
+        <div class="status" id="statusBlock"></div>
+        <button class="settings-btn" id="settingsBtn" type="button">API KEY</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="hero">
+        <h1>Floral Analaysis Interafce scan</h1>
+        <p>Upload your bouquet and identify the flowers</p>
+      </section>
+
+      <button class="idle-zone" id="idleZone" type="button">
+        <span class="cta-strong">Upload Bouquet</span>
+        <span class="idle-sub">Drop input or select file</span>
+      </button>
+
+      <section class="stage hidden" id="stage">
+        <svg class="overlay-svg" id="lineSvg" aria-hidden="true"></svg>
+
+        <div class="col" id="leftCol"></div>
+
+        <div class="specimen-wrap">
+          <div class="top-upload">
+            <button id="uploadNewTop" type="button">Upload New Sample</button>
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+              <path d="M5 1.5 V7 M2.5 4 L5 1.5 L7.5 4" fill="none" stroke="currentColor" stroke-width="1"></path>
+            </svg>
+          </div>
+
+          <div class="specimen-box" id="specimenBox">
+            <span class="corner tl"></span>
+            <span class="corner tr"></span>
+            <span class="corner bl"></span>
+            <span class="corner br"></span>
+            <img id="previewImage" class="specimen-img" alt="Bouquet preview">
+          </div>
+        </div>
+
+        <div class="col" id="rightCol"></div>
+      </section>
+
+      <div class="scan-bottom" id="bottomState"></div>
+    </main>
+
+    <aside class="story-shell">
+      <button class="story-tab" type="button">Storey Behind This</button>
+      <div class="story-panel">
+        <p>I make floral arrangements.</p>
+        <p>When I started, I did not really know what flowers I was using. I would keep stopping, taking photos, checking Google Lens, then coming back.</p>
+        <p>It worked, but it kept breaking the flow.</p>
+        <p>So I built this.</p>
+        <p>Now it just reads the bouquet and tells me what is what, without me having to step out of the process.</p>
+      </div>
+    </aside>
+
+    <div class="hover-detail hidden" id="hoverDetail"></div>
+
+    <footer class="footer-actions">
+      <button id="rescanBtn" type="button" class="hidden">Re-scan</button>
+      <button id="uploadNewBtn" type="button" class="hidden">Upload New</button>
+      <button id="exportBtn" type="button" class="hidden">Export Data</button>
+    </footer>
+
+    <input id="fileInput" type="file" accept="image/*" class="hidden">
+
+    <div class="settings-modal" id="settingsModal">
+      <div class="settings-card">
+        <h3>Gemini Settings</h3>
+        <label for="apiKeyInput">API Key</label>
+        <input id="apiKeyInput" type="text" placeholder="AIza...">
+        <label for="modelInput">Model</label>
+        <input id="modelInput" type="text" placeholder="gemini-3.1-flash-lite-preview">
+        <div style="margin-top:8px; font-size:10px; color:var(--muted);">
+          Key is saved in your browser localStorage.
+        </div>
+        <div class="settings-actions">
+          <button id="cancelSettings" type="button">Cancel</button>
+          <button id="saveSettings" class="save" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { GoogleGenAI, Type } from "https://esm.sh/@google/genai@1.46.0";
+
+    const STORAGE_KEY = "floral_ai_api_key";
+    const MODEL_KEY = "floral_ai_model";
+    const DEFAULT_MODEL = "gemini-3.1-flash-lite-preview";
+
+    const state = {
+      phase: "idle", // idle | prescan | scanning | complete | error
+      file: null,
+      imageUrl: "",
+      flowers: [],
+      stats: { objects: 0, species: 0 },
+      errorText: "",
+      hoveredIndex: null,
+      scanInterval: null,
+      scanStep: 0
+    };
+
+    const scanLines = [
+      "DETECTING STRUCTURES",
+      "ISOLATING SPECIMENS",
+      "MAPPING CONTOURS"
+    ];
+
+    const el = {
+      sessionLine: document.getElementById("sessionLine"),
+      statusBlock: document.getElementById("statusBlock"),
+      idleZone: document.getElementById("idleZone"),
+      stage: document.getElementById("stage"),
+      leftCol: document.getElementById("leftCol"),
+      rightCol: document.getElementById("rightCol"),
+      lineSvg: document.getElementById("lineSvg"),
+      previewImage: document.getElementById("previewImage"),
+      specimenBox: document.getElementById("specimenBox"),
+      bottomState: document.getElementById("bottomState"),
+      hoverDetail: document.getElementById("hoverDetail"),
+      fileInput: document.getElementById("fileInput"),
+      uploadNewTop: document.getElementById("uploadNewTop"),
+      rescanBtn: document.getElementById("rescanBtn"),
+      uploadNewBtn: document.getElementById("uploadNewBtn"),
+      exportBtn: document.getElementById("exportBtn"),
+      settingsBtn: document.getElementById("settingsBtn"),
+      settingsModal: document.getElementById("settingsModal"),
+      apiKeyInput: document.getElementById("apiKeyInput"),
+      modelInput: document.getElementById("modelInput"),
+      cancelSettings: document.getElementById("cancelSettings"),
+      saveSettings: document.getElementById("saveSettings")
+    };
+
+    const identifySchema = {
+      type: Type.OBJECT,
+      required: ["containsFlowers", "flowers"],
+      properties: {
+        containsFlowers: { type: Type.BOOLEAN },
+        rejectMessage: { type: Type.STRING },
+        flowers: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            required: ["tag", "species", "commonName", "confidence"],
+            properties: {
+              tag: { type: Type.STRING },
+              species: { type: Type.STRING },
+              commonName: { type: Type.STRING },
+              confidence: { type: Type.NUMBER },
+              approximateCount: { type: Type.INTEGER },
+              regionHint: {
+                type: Type.STRING,
+                format: "enum",
+                enum: ["left", "center", "right", "top", "bottom"]
+              }
+            }
+          }
+        }
+      }
+    };
+
+    const prompt = `You are a floral recognition subsystem. Analyze whether this image contains flowers or a bouquet.
+
+Rules:
+- First decide if the image clearly contains flowers/bouquet elements.
+- If it does NOT contain flowers, set containsFlowers=false, flowers=[], and return a short polite rejectMessage asking user to upload a flower or bouquet image.
+- One entry per species. If multiple stems share the same species, merge into one entry and set approximateCount to the number of visible stems or flower clusters.
+- tag must be ALL CAPS, short (prefer genus such as ROSA or GYPSOPHILA).
+- species is scientific name, mixed case.
+- commonName is mixed case and friendly for humans.
+- confidence is a number from 0 to 100.
+- regionHint: pick where that species is most prominent in the frame.
+- Output must match the JSON schema only. No prose.`;
+
+    function nowSessionLine() {
+      const tz = "Australia/Sydney";
+      const now = new Date();
+      const dd = now.toLocaleString("en-GB", { timeZone: tz, day: "2-digit" });
+      const mm = now.toLocaleString("en-GB", { timeZone: tz, month: "2-digit" });
+      const yy = now.toLocaleString("en-GB", { timeZone: tz, year: "2-digit" });
+      return `SESSION / ${dd}.${mm}.${yy} / SYDNEY_AU`;
+    }
+
+    function getApiKey() {
+      return localStorage.getItem(STORAGE_KEY) || "";
+    }
+    function getModel() {
+      return localStorage.getItem(MODEL_KEY) || DEFAULT_MODEL;
+    }
+
+    function setPhase(phase) {
+      state.phase = phase;
+      render();
+    }
+
+    function clearScanInterval() {
+      if (state.scanInterval) {
+        clearInterval(state.scanInterval);
+        state.scanInterval = null;
+      }
+    }
+
+    function setStatusBlock() {
+      if (state.phase === "idle") {
+        el.statusBlock.textContent = "";
+        return;
+      }
+      if (state.phase === "prescan") {
+        el.statusBlock.innerHTML = "STATUS: READY";
+        return;
+      }
+      if (state.phase === "scanning") {
+        el.statusBlock.innerHTML = "STATUS: SCANNING";
+        return;
+      }
+      if (state.phase === "complete") {
+        el.statusBlock.innerHTML = `
+          OBJECTS: ${String(state.stats.objects).padStart(2, "0")}<br>
+          SPECIES: ${String(state.stats.species).padStart(2, "0")}<br>
+          STATUS: LOCKED
+        `;
+        return;
+      }
+      el.statusBlock.innerHTML = "STATUS: OPEN";
+    }
+
+    function renderBottomState() {
+      if (state.phase === "prescan") {
+        el.bottomState.textContent = "AWAITING SCAN";
+      } else if (state.phase === "scanning") {
+        el.bottomState.textContent = `SCANNING COMPOSITION  ${scanLines[state.scanStep]}`;
+      } else if (state.phase === "complete") {
+        el.bottomState.textContent = "SCAN COMPLETE";
+      } else {
+        el.bottomState.textContent = "";
+      }
+    }
+
+    function createCalloutCard(flower, i) {
+      const card = document.createElement("div");
+      card.className = "callout";
+      card.dataset.index = String(i);
+
+      const tag = document.createElement("div");
+      tag.className = "callout-tag";
+      tag.textContent = (flower.commonName || flower.tag || "FLOWER").toUpperCase();
+
+      const body = document.createElement("div");
+      body.className = "callout-body";
+      const conf = Number.isFinite(Number(flower.confidence))
+        ? `${Number(flower.confidence).toFixed(1)}%`
+        : "—";
+      body.innerHTML = `SPECIES: ${escapeHtml(flower.species || "Unknown")}<br>CONFIDENCE: ${conf}`;
+
+      card.appendChild(tag);
+      card.appendChild(body);
+
+      card.addEventListener("mouseenter", () => {
+        state.hoveredIndex = i;
+        renderHoverDetail();
+        drawLines();
+      });
+      card.addEventListener("mouseleave", () => {
+        state.hoveredIndex = null;
+        renderHoverDetail();
+        drawLines();
+      });
+
+      return card;
+    }
+
+    function renderCallouts() {
+      el.leftCol.innerHTML = "";
+      el.rightCol.innerHTML = "";
+      state.flowers.forEach((flower, i) => {
+        const card = createCalloutCard(flower, i);
+        const hint = (flower.regionHint || "").toLowerCase();
+        const preferLeft = hint === "left" || (hint === "top" && i % 2 === 0) || (hint === "bottom" && i % 2 === 0);
+        const col = preferLeft ? el.leftCol : el.rightCol;
+        col.appendChild(card);
+      });
+    }
+
+    function regionAnchor(region, idx, box) {
+      const row = (idx % 3) * 0.1;
+      let nx = 0.5;
+      let ny = 0.46;
+      switch ((region || "").toLowerCase()) {
+        case "left":
+          nx = 0.22; ny = 0.32 + row; break;
+        case "right":
+          nx = 0.78; ny = 0.32 + row; break;
+        case "top":
+          nx = 0.36 + (idx % 3) * 0.12; ny = 0.2; break;
+        case "bottom":
+          nx = 0.36 + (idx % 3) * 0.12; ny = 0.78; break;
+        default:
+          nx = 0.4 + (idx % 2) * 0.16; ny = 0.35 + row * 0.6;
+      }
+      return {
+        x: box.left + nx * box.width,
+        y: box.top + ny * box.height
+      };
+    }
+
+    function drawLines() {
+      el.lineSvg.innerHTML = "";
+      if (state.phase !== "complete" || state.flowers.length === 0) return;
+
+      const stageBox = el.stage.getBoundingClientRect();
+      const imgBox = el.previewImage.getBoundingClientRect();
+      if (!imgBox.width || !imgBox.height) return;
+
+      const cards = Array.from(document.querySelectorAll(".callout"));
+      state.flowers.forEach((flower, i) => {
+        const card = cards.find((c) => Number(c.dataset.index) === i);
+        if (!card) return;
+        const cr = card.getBoundingClientRect();
+        const a = regionAnchor(flower.regionHint, i, imgBox);
+        const onLeft = cr.right <= imgBox.left + 4;
+        const onRight = cr.left >= imgBox.right - 4;
+        const tx = onLeft ? cr.right : onRight ? cr.left : cr.left + cr.width / 2;
+        const ty = cr.top + cr.height / 2;
+
+        const ax = a.x - stageBox.left;
+        const ay = a.y - stageBox.top;
+        const sx = tx - stageBox.left;
+        const sy = ty - stageBox.top;
+        const d = `M ${ax} ${ay} L ${sx} ${ay} L ${sx} ${sy}`;
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", d);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "var(--line)");
+        path.setAttribute("stroke-width", state.hoveredIndex === i ? "1.5" : "1");
+        path.setAttribute("vector-effect", "non-scaling-stroke");
+        el.lineSvg.appendChild(path);
+
+        const p1 = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        p1.setAttribute("x", String(ax - 2));
+        p1.setAttribute("y", String(ay - 2));
+        p1.setAttribute("width", "4");
+        p1.setAttribute("height", "4");
+        p1.setAttribute("fill", "var(--ink)");
+        p1.setAttribute("opacity", state.hoveredIndex !== null && state.hoveredIndex !== i ? "0.45" : "1");
+        el.lineSvg.appendChild(p1);
+
+        const p2 = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        p2.setAttribute("x", String(sx - 2));
+        p2.setAttribute("y", String(sy - 2));
+        p2.setAttribute("width", "4");
+        p2.setAttribute("height", "4");
+        p2.setAttribute("fill", "var(--ink)");
+        p2.setAttribute("opacity", state.hoveredIndex !== null && state.hoveredIndex !== i ? "0.45" : "1");
+        el.lineSvg.appendChild(p2);
+      });
+    }
+
+    function renderHoverDetail() {
+      if (state.phase !== "complete" || state.hoveredIndex === null || !state.flowers[state.hoveredIndex]) {
+        el.hoverDetail.classList.add("hidden");
+        el.hoverDetail.innerHTML = "";
+        return;
+      }
+      const flower = state.flowers[state.hoveredIndex];
+      const conf = Number.isFinite(Number(flower.confidence))
+        ? `${Number(flower.confidence).toFixed(1)}%`
+        : "—";
+      el.hoverDetail.innerHTML = `
+        <div style="font-weight:700; text-transform:uppercase; margin-bottom:6px;">SPECIMEN IDENTIFIED</div>
+        <div>SPECIES: ${escapeHtml(flower.species || "Unknown")}</div>
+        <div>COMMON: ${escapeHtml(flower.commonName || "Unknown")}</div>
+        <div>CONFIDENCE: ${conf}</div>
+      `;
+      el.hoverDetail.classList.remove("hidden");
+    }
+
+    function renderActions() {
+      const active = state.phase !== "idle";
+      el.rescanBtn.classList.toggle("hidden", !active);
+      el.uploadNewBtn.classList.toggle("hidden", !active);
+      el.exportBtn.classList.toggle("hidden", !(state.phase === "complete" && state.flowers.length));
+    }
+
+    function render() {
+      setStatusBlock();
+      renderBottomState();
+      renderActions();
+
+      if (state.phase === "idle") {
+        el.idleZone.classList.remove("hidden");
+        el.stage.classList.add("hidden");
+      } else {
+        el.idleZone.classList.add("hidden");
+        el.stage.classList.remove("hidden");
+      }
+
+      if (state.phase === "complete") {
+        renderCallouts();
+      } else {
+        el.leftCol.innerHTML = "";
+        el.rightCol.innerHTML = "";
+        el.lineSvg.innerHTML = "";
+      }
+
+      if (state.phase === "error") {
+        const msg = state.errorText || "Please upload a flower or bouquet image for analysis";
+        el.bottomState.textContent = msg.toUpperCase();
+      }
+
+      renderHoverDetail();
+      requestAnimationFrame(drawLines);
+    }
+
+    async function toBase64(file) {
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function analyze() {
+      if (!state.file) return;
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        state.phase = "error";
+        state.errorText = "Please set your Gemini API key first";
+        render();
+        return;
+      }
+
+      state.phase = "scanning";
+      state.flowers = [];
+      state.stats = { objects: 0, species: 0 };
+      state.errorText = "";
+      state.hoveredIndex = null;
+      clearScanInterval();
+      state.scanStep = 0;
+      state.scanInterval = setInterval(() => {
+        state.scanStep = (state.scanStep + 1) % scanLines.length;
+        renderBottomState();
+      }, 1800);
+      render();
+
+      try {
+        const ai = new GoogleGenAI({ apiKey });
+        const base64 = await toBase64(state.file);
+        const response = await ai.models.generateContent({
+          model: getModel(),
+          contents: [{
+            role: "user",
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType: state.file.type || "image/jpeg", data: base64 } }
+            ]
+          }],
+          config: {
+            responseMimeType: "application/json",
+            responseSchema: identifySchema
+          }
+        });
+
+        const raw = response.text;
+        if (!raw) throw new Error("Empty model response");
+        const data = JSON.parse(raw);
+
+        if (!data.containsFlowers) {
+          state.phase = "error";
+          state.errorText = data.rejectMessage || "Please upload a flower or bouquet image for analysis";
+          state.flowers = [];
+          clearScanInterval();
+          render();
+          return;
+        }
+
+        const flowers = Array.isArray(data.flowers) ? data.flowers : [];
+        if (!flowers.length) {
+          state.phase = "error";
+          state.errorText = "Please upload a flower or bouquet image for analysis";
+          state.flowers = [];
+          clearScanInterval();
+          render();
+          return;
+        }
+
+        state.flowers = flowers.map((f) => ({
+          ...f,
+          confidence: Number(f.confidence)
+        }));
+        state.stats = {
+          objects: state.flowers.reduce((sum, f) => sum + (Number.isFinite(f.approximateCount) ? Math.max(1, Math.round(f.approximateCount)) : 1), 0),
+          species: state.flowers.length
+        };
+        state.phase = "complete";
+        clearScanInterval();
+        render();
+      } catch (e) {
+        state.phase = "error";
+        state.errorText = e instanceof Error ? e.message : "Request failed";
+        clearScanInterval();
+        render();
+      }
+    }
+
+    function setFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      if (state.imageUrl) URL.revokeObjectURL(state.imageUrl);
+      state.file = file;
+      state.imageUrl = URL.createObjectURL(file);
+      el.previewImage.src = state.imageUrl;
+      state.phase = "prescan";
+      state.errorText = "";
+      render();
+      setTimeout(() => { analyze(); }, 380);
+    }
+
+    function resetToIdle() {
+      clearScanInterval();
+      if (state.imageUrl) URL.revokeObjectURL(state.imageUrl);
+      state.file = null;
+      state.imageUrl = "";
+      state.flowers = [];
+      state.stats = { objects: 0, species: 0 };
+      state.errorText = "";
+      state.hoveredIndex = null;
+      state.phase = "idle";
+      render();
+    }
+
+    function exportData() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        session: nowSessionLine(),
+        stats: state.stats,
+        flowers: state.flowers
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "export-specimens.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(s) {
+      return String(s || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    // Event wiring
+    el.idleZone.addEventListener("click", () => el.fileInput.click());
+    el.idleZone.addEventListener("dragover", (e) => e.preventDefault());
+    el.idleZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      setFile(e.dataTransfer.files?.[0] || null);
+    });
+
+    el.fileInput.addEventListener("change", (e) => {
+      setFile(e.target.files?.[0] || null);
+    });
+    el.uploadNewTop.addEventListener("click", () => el.fileInput.click());
+    el.uploadNewBtn.addEventListener("click", () => el.fileInput.click());
+    el.rescanBtn.addEventListener("click", () => analyze());
+    el.exportBtn.addEventListener("click", () => exportData());
+
+    window.addEventListener("resize", () => drawLines());
+
+    el.settingsBtn.addEventListener("click", () => {
+      el.apiKeyInput.value = getApiKey();
+      el.modelInput.value = getModel();
+      el.settingsModal.style.display = "flex";
+    });
+    el.cancelSettings.addEventListener("click", () => {
+      el.settingsModal.style.display = "none";
+    });
+    el.saveSettings.addEventListener("click", () => {
+      localStorage.setItem(STORAGE_KEY, el.apiKeyInput.value.trim());
+      localStorage.setItem(MODEL_KEY, el.modelInput.value.trim() || DEFAULT_MODEL);
+      el.settingsModal.style.display = "none";
+    });
+    el.settingsModal.addEventListener("click", (e) => {
+      if (e.target === el.settingsModal) el.settingsModal.style.display = "none";
+    });
+
+    // Init
+    el.sessionLine.textContent = nowSessionLine();
+    setInterval(() => { el.sessionLine.textContent = nowSessionLine(); }, 60000);
+    resetToIdle();
+  </script>
+</body>
+</html>
